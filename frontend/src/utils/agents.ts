@@ -19,8 +19,7 @@ export const createAgent = async({name,knowledgebase,instructions,tools}: { name
     } catch (error) {
         console.error("Error creating agent:", error);
     }
-}
-        
+}       
 export const getAgents = async () => {
     try {
         const { data } = await axios.get(String(serviceurl) + "/api/agents",{
