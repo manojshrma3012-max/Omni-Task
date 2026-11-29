@@ -1,6 +1,6 @@
 
 import { useState } from "react";
-import {} from '../'
+import {createAgent} from '../utils/agents'
 import {
   ArrowLeft,
   Bot,
@@ -9,7 +9,7 @@ import {
   Search,
 } from "lucide-react";
 
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
@@ -36,6 +36,7 @@ const availabletools = [
 ];
 
 const CreateAgents = () => {
+  const navigate = useNavigate()
 
   // Form states
   const [name, setName] = useState("");
@@ -64,10 +65,10 @@ const CreateAgents = () => {
       knowledgebase:knowledgeBase,
       tools: selectedTools,
     };
-    const agent = await create
-
-
+    const agent = await createAgent(agentData)
+    console.log(agent)
     console.log("Agent Data:", agentData);
+    navigate('/agents')
   };
 
   return (
