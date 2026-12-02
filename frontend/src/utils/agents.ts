@@ -22,7 +22,7 @@ export const createAgent = async({name,knowledgebase,instructions,tools}: { name
 }       
 export const getAgents = async () => {
     try {
-        const { data } = await axios.get(String(serviceurl) + "/api/agents",{
+        const { data } = await axios.get(String(serviceurl) + "/api/agents/getagents",{
             headers: {
                 Authorization: `Bearer ${localStorage.getItem('token')}`
             }
