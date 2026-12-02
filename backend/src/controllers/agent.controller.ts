@@ -2,8 +2,9 @@ import TryCatch from "../middlewares/TryCatch.js";
 import Agent from "../models/agent.model.js";
 import type { AuthenticatedRequest, userpayload } from '../middlewares/auth.middleware.js'
 import { Types } from "mongoose";
-export const createAgent = TryCatch(async(req,res)=>{
-    const {userid,name,knowledgebase,instructions,tools} = req.body;
+export const createAgent = TryCatch(async(req:AuthenticatedRequest,res)=>{
+    const {name,knowledgebase,instructions,tools} = req.body;
+    const userid = req.user?._id
     if(!userid || !name || !knowledgebase || !instructions || !tools){
         res.status(400).json({
             message:"All fields are required"
