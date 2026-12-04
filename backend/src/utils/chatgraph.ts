@@ -3,11 +3,18 @@ import {  MessagesValue, type GraphNode, StateGraph, START, END } from "@langcha
 import dotenv from "dotenv";
 import { MongoDBSaver } from "@langchain/langgraph-checkpoint-mongodb";
 dotenv.config();
-import { Annotation } from "@langchain/langgraph";
+import { Annotation,MessagesAnnotation } from "@langchain/langgraph";
+
+import {
+  BaseMessage,
+  SystemMessage,
+  HumanMessage,
+  AIMessage,
+} from "@langchain/core/messages";
 const State = Annotation.Root({
   userMessage: Annotation<string>(),
   aiResponse: Annotation<string>(),
-  messages: Annotation<string[]>({
+  messages: Annotation<BaseMessage[]>({
     reducer: (current, update) => [...current, ...update],
     default: () => [],
   }),
@@ -21,11 +28,16 @@ const llm = new ChatGroq({
     temperature: 0,
     maxRetries: 2,
 }) 
-async function llmNode(state: StateSchema) {
+async function llmNode(state: typeof State.State) {
 
   const conversation = [
+    new SystemMessage(
+      "You are a helpful AI assistant."
+    ),
+
     ...state.messages,
-    `Human: ${state.userMessage}`
+
+    new HumanMessage(state.userMessage),
   ].join("\n");
 
   const response = await llm.invoke(conversation);
@@ -36,8 +48,8 @@ async function llmNode(state: StateSchema) {
     aiResponse,
 
     messages: [
-      `Human: ${state.userMessage}`,
-      `AI: ${aiResponse}`
+      new HumanMessage(state.userMessage),
+      new AIMessage(aiResponse),
     ],
   };
 }
