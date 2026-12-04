@@ -1,64 +1,68 @@
-import { ChatGroq } from "@langchain/groq"
-import {  MessagesValue, type GraphNode, StateGraph, START, END } from "@langchain/langgraph";
-import dotenv from "dotenv";
-import { MongoDBSaver } from "@langchain/langgraph-checkpoint-mongodb";
-dotenv.config();
-import { Annotation,MessagesAnnotation } from "@langchain/langgraph";
+
+import { ChatGroq } from "@langchain/groq";
+import {
+  Annotation,
+  MessagesAnnotation,
+  StateGraph,
+  START,
+  END,
+} from "@langchain/langgraph";
 
 import {
-  BaseMessage,
   SystemMessage,
   HumanMessage,
   AIMessage,
 } from "@langchain/core/messages";
+
+import dotenv from "dotenv";
+import { MongoDBSaver } from "@langchain/langgraph-checkpoint-mongodb";
+
+dotenv.config();
+
+// State
 const State = Annotation.Root({
   userMessage: Annotation<string>(),
-  aiResponse: Annotation<string>(),
-  messages: Annotation<BaseMessage[]>({
-    reducer: (current, update) => [...current, ...update],
-    default: () => [],
-  }),
+  ...MessagesAnnotation.spec,
 });
 
 type StateSchema = typeof State.State;
 
+// LLM
 const llm = new ChatGroq({
-    apiKey: process.env.GROQ_API_KEY || "",
-    model: "openai/gpt-oss-120b",
-    temperature: 0,
-    maxRetries: 2,
-}) 
-async function llmNode(state: typeof State.State) {
+  apiKey: process.env.GROQ_API_KEY || "",
+  model: "openai/gpt-oss-120b",
+  temperature: 0,
+  maxRetries: 2,
+});
+
+// LLM Node
+async function llmNode(
+  state: StateSchema
+): Promise<Partial<StateSchema>> {
 
   const conversation = [
-    new SystemMessage(
-      "You are a helpful AI assistant."
-    ),
-
+    new SystemMessage("You are a helpful AI assistant."),
     ...state.messages,
-
     new HumanMessage(state.userMessage),
-  ].join("\n");
+  ];
 
   const response = await llm.invoke(conversation);
 
-  const aiResponse = response.content.toString();
-
   return {
-    aiResponse,
-
     messages: [
       new HumanMessage(state.userMessage),
-      new AIMessage(aiResponse),
+      new AIMessage(response.content.toString()),
     ],
   };
 }
+
+// Workflow
 const workflow = new StateGraph(State)
   .addNode("llm", llmNode)
   .addEdge(START, "llm")
   .addEdge("llm", END);
- 
 
+// Compile with checkpointer
 export function initializeChatGraph(checkpointer: MongoDBSaver) {
   return workflow.compile({
     checkpointer,
