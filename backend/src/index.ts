@@ -3,6 +3,9 @@ import cors from "cors";
 import dotenv from "dotenv";
 import connectDB from "./config/db.js";
 import authRoutes from "./routes/auth.route.js";
+import {initializeChatGraph} from "./utils/chatgraph.js";
+import {initializeCheckpointer} from './config/checkpointer.js'
+
 dotenv.config();
 const app = express();
 app.use(cors());
@@ -11,7 +14,11 @@ app.use('/api/auth', authRoutes);
 app.use('/api/agents', (await import('./routes/agents.routes.js')).default);
 
 const PORT = process.env.PORT || 4000;
-app.listen(PORT, () => {
+app.listen(PORT, async () => {
   console.log(`Server is running on port ${PORT}`);
-  connectDB()
+  await connectDB();
+  const checkpointer = await initializeCheckpointer();
+  const chatGraph = await initializeChatGraph(checkpointer);
+  app.locals.chatGraph = chatGraph;
+  console.log("ChatGraph initialized and stored in app.locals.chatGraph");
 });

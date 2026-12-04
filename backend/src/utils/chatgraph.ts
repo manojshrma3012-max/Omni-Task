@@ -22,12 +22,22 @@ const llm = new ChatGroq({
     maxRetries: 2,
 }) 
 async function llmNode(state: StateSchema) {
-  const response = await llm.invoke(state.userMessage);
+
+  const conversation = [
+    ...state.messages,
+    `Human: ${state.userMessage}`
+  ].join("\n");
+
+  const response = await llm.invoke(conversation);
+
+  const aiResponse = response.content.toString();
+
   return {
-    aiResponse: response.content.toString(),
+    aiResponse,
+
     messages: [
       `Human: ${state.userMessage}`,
-      `AI: ${response.content}`,
+      `AI: ${aiResponse}`
     ],
   };
 }
@@ -35,13 +45,10 @@ const workflow = new StateGraph(State)
   .addNode("llm", llmNode)
   .addEdge(START, "llm")
   .addEdge("llm", END);
-  const chatGraph = workflow.compile();
+ 
 
-chatGraph.invoke({
-  userMessage: "Hello, how are you?",
-}).then((result) => {
-    console.log("AI Response:", result.aiResponse);
-    console.log("Messages:", result.messages);
-}).catch((error) => {
-    console.error("Error during chat graph invocation:", error);
-});
+export function initializeChatGraph(checkpointer: MongoDBSaver) {
+  return workflow.compile({
+    checkpointer,
+  });
+}
