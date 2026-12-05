@@ -35,7 +35,7 @@ const availabletools = [
   },
 ];
 
-const CreateAgents = () => {
+const CreateAgents = ({ fetchAgents }: { fetchAgents: () => Promise<void> }) => {
   const navigate = useNavigate()
 
   // Form states
@@ -66,6 +66,7 @@ const CreateAgents = () => {
       tools: selectedTools,
     };
     const agent = await createAgent(agentData)
+    await fetchAgents();
     console.log(agent)
     console.log("Agent Data:", agentData);
     navigate('/agents')

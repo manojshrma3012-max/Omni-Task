@@ -58,9 +58,9 @@ function App() {
       <Routes>
         <Route path="/login" element={user ? <Navigate to="/" /> : <Login />} />
         <Route path="/" element={user ? <Home /> : <Navigate to="/login" />} />
-        <Route path="/agents" element={user ? <Agents fetchAgents={fetchAgents} /> : <Navigate to="/login" />} />
+        <Route path="/agents" element={user ? <Agents fetchAgents={fetchAgents} loading={false} /> : <Navigate to="/login" />} />
         <Route path="/integration" element={user ? <Integrations /> : <Navigate to="/login" />} />
-        <Route path="/agent/new" element={user ? <CreateAgents /> : <Navigate to="/login" />} />
+        <Route path="/agent/new" element={user ? <CreateAgents fetchAgents={fetchAgents} /> : <Navigate to="/login" />} />
       </Routes>
     </BrowserRouter>
     </>
