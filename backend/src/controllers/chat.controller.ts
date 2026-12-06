@@ -1,8 +1,10 @@
 
 import { type Request, type Response } from "express";
+import type { AuthenticatedRequest, userpayload } from '../middlewares/auth.middleware.js'
+import TryCatch from "../middlewares/TryCatch.js";
 
-export const chatController = async (
-  req: Request,
+export const chatController =TryCatch( async (
+  req: AuthenticatedRequest,
   res: Response
 ) => {
   const chatGraph = req.app.locals.chatGraph;
@@ -12,8 +14,9 @@ export const chatController = async (
       message: "ChatGraph not initialized",
     });
   }
+  const convoid = req.user?._id;
 
-  const { message, convoid } = req.body;
+  const { message } = req.body;
 
   if (
     typeof message !== "string" ||
@@ -51,4 +54,4 @@ export const chatController = async (
       message: "An error occurred while processing the request",
     });
   }
-};
+});
