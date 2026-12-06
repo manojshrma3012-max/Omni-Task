@@ -1,5 +1,8 @@
 
 import { useUserStore } from "@/store/userstore";
+import axios from "axios";
+import { serviceurl } from '../main.tsx'
+
 import { Link, useNavigate } from "react-router-dom";
 import { Workflow,Settings2, User, CreditCard, LogOut, Users, LifeBuoy, Bot, Plus, MessageSquare, Zap, ImagePlus, Send } from "lucide-react";
 import { Input } from "@/components/ui/input";
@@ -45,6 +48,43 @@ const Home = () => {
     const agents = useagentstore((state) => state.agents);
     console.log("Agents in Home:", agents);
     console.log("Selected Agent in Home:", selectedAgent);
+    const [messageInput, setMessageInput] = useState("");
+    const handlesubmit = async (e: React.FormEvent) => {
+      e.preventDefault();
+      setMessages((prevMessages) => [
+        ...prevMessages,
+        { role: "user", content: messageInput },
+      ]);
+      if(!selectedAgent){
+        const {data} = await axios.post(`${serviceurl}/api/chat`, {
+          message: messageInput,
+        }, {headers: {
+          Authorization: `Bearer ${localStorage.getItem('token')}`
+        }});
+        setMessages((prevMessages) => [
+          ...prevMessages,
+          { role: "assistant", content: data.messages },
+        ]);
+        console.log("AI response:", data.messages);
+        
+      }
+      if (!messageInput.trim()) return;
+      try {
+        const {data} = await axios.post(`${serviceurl}/api/chat`, {
+          message: messageInput,
+        }, {
+          headers: {
+            Authorization: `Bearer ${localStorage.getItem('token')}`
+          }
+        });
+
+      }catch(error){
+        console.error("Error submitting message:", error);
+      }finally{
+        setMessageInput("");
+      }
+    }
+
 
   return (
     <div className="relative min-h-dvh overflow-hidden bg-[#080B16] text-white">
@@ -298,12 +338,16 @@ const Home = () => {
 <div className="z-20 w-full shrink-0 px-4 pb-5 pt-3 sm:px-6">
 
   <form
+  onSubmit={handlesubmit}
     className="relative mx-auto max-w-3xl overflow-hidden rounded-2xl border border-white/[0.09] bg-[#111522] shadow-[0_8px_40px_rgba(0,0,0,0.3)] transition-all duration-200 focus-within:border-violet-500/40 focus-within:shadow-[0_0_35px_rgba(139,92,246,0.09)]"
   >
 
     {/* Text input */}
     <div className="px-4 pt-4 sm:px-5">
       <Textarea
+      onChange={(e) => setMessageInput(e.target.value)}
+        value={messageInput}
+        name="message"
         placeholder="Message Omni-Task..."
         className={`min-h-[65px] max-h-48 resize-none border-0 !bg-transparent px-1 py-2 text-[14px] leading-6 text-gray-200 shadow-none placeholder:text-gray-500 focus-visible:ring-0 focus-visible:ring-offset-0 sm:text-[15px] ${hidescrollbar}`}
       />
