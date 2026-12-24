@@ -4,8 +4,7 @@ import {
   Annotation,
   MessagesAnnotation,
   StateGraph,
-  START,
-  END,
+  NodeError
 } from "@langchain/langgraph";
 import {ToolNode, toolsCondition} from "@langchain/langgraph/prebuilt"
 
@@ -22,6 +21,11 @@ dotenv.config();
 
 // State
 const State = Annotation.Root({
+  
+  error: Annotation<string | null>({
+    value: (_current, update) => update,
+    default: () => null,
+  }),
   userMessage: Annotation<string>(),
   ...MessagesAnnotation.spec,
 });
@@ -37,9 +41,36 @@ const llm = new ChatGroq({
 });
 const toolnode = new ToolNode([])
 
-// LLM Node
-const chatnode = async()=>{
+async function handleChatError(
+  state: StateSchema,
+  error: NodeError
+) {
+  console.error(error.error);
 
+  return {
+    error: "AI service is temporarily unavailable.",
+  };
+}
+
+// LLM Node
+async function chatnode(
+  state: StateSchema
+): Promise<Partial<StateSchema>> {
+
+  const conversation = [
+    new SystemMessage("You are a helpful AI assistant."),
+    ...state.messages,
+    new HumanMessage(state.userMessage),
+  ];
+
+  const response = await llm.invoke(conversation);
+
+  return {
+    messages: [
+      new HumanMessage(state.userMessage),
+      new AIMessage(response.content.toString()),
+    ],
+  };
 }
 const actionapproval = async()=>{
 
@@ -54,7 +85,12 @@ const routeapproved = (state:StateSchema)=>{
 
 // Workflow
 const workflow = new StateGraph(State)
-  .addNode("chatNode", chatnode)
+  .addNode("chatNode", chatnode,{
+    retryPolicy:{
+        maxAttempts:3
+    },
+    errorHandler:handleChatError
+  })
   .addNode("toolnode",toolnode)
   .addNode("actionapproval",actionapproval)
   .addEdge("__start__","chatNode")
