@@ -57,20 +57,29 @@ async function chatnode(
   state: StateSchema
 ): Promise<Partial<StateSchema>> {
 
-  const conversation = [
-    new SystemMessage("You are a helpful AI assistant."),
-    ...state.messages,
-    new HumanMessage(state.userMessage),
-  ];
-
-  const response = await llm.invoke(conversation);
-
-  return {
-    messages: [
+  try {
+    const conversation = [
+      new SystemMessage("You are a helpful AI assistant."),
+      ...state.messages,
       new HumanMessage(state.userMessage),
-      new AIMessage(response.content.toString()),
-    ],
-  };
+    ];
+
+    const response = await llm.invoke(conversation);
+
+    return {
+      messages: [
+        new HumanMessage(state.userMessage),
+        new AIMessage(response.content.toString()),
+      ],
+      error: null,
+    };
+
+  } catch (error: unknown) {
+
+    console.error("Chatnode failed:", error);
+
+    throw error;
+  }
 }
 const actionapproval = async()=>{
 
@@ -87,7 +96,10 @@ const routeapproved = (state:StateSchema)=>{
 const workflow = new StateGraph(State)
   .addNode("chatNode", chatnode,{
     retryPolicy:{
-        maxAttempts:3
+        maxAttempts:3,
+        initialInterval:1000,
+        backoffFactor:2,
+        jitter:true
     },
     errorHandler:handleChatError
   })
