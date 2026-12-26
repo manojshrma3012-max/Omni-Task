@@ -1,4 +1,5 @@
 import { McpServer } from "@modelcontextprotocol/server";
+import {tool} from './config/tavily.js'
 import { serveStdio, StdioServerTransport } from "@modelcontextprotocol/server/stdio";
 import { z } from "zod";
 const server = new McpServer({
@@ -6,24 +7,38 @@ const server = new McpServer({
     version: "1.0.0"
 })
 server.registerTool(
-    "add_numbers",
+    "web_search",
     {
-        description: "Add two numbers together",
+        description: "Searches the web for current information, tutorials, and news",
 
-        inputSchema: z.object{
-            query:z.string()
+        inputSchema: {
+            query: z.string().describe("The search query")
         }
     },
     async ({ query }) => {
-       
-        return {
-            content: [
-                {
+        try {
+            const results = await tool.invoke(query);
+
+            return {
+                content: [{
                     type: "text",
-                    text: `The sum is ${result}`
-                }
-            ]
-        };
+                    text: typeof results === "string"
+                        ? results
+                        : JSON.stringify(results, null, 2)
+                }]
+            };
+
+        } catch (error) {
+            console.error("Web search failed:", error);
+
+            return {
+                content: [{
+                    type: "text",
+                    text: "Web search failed."
+                }],
+                isError: true
+            };
+        }
     }
 );
 
