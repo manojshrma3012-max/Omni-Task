@@ -24,4 +24,6 @@ app.listen(PORT, async () => {
   const chatGraph = await initializeChatGraph(checkpointer);
   app.locals.chatGraph = chatGraph;
   console.log("ChatGraph initialized and stored in app.locals.chatGraph");
+  const tools = await getMCPTools();
+  console.log("MCP tools connected:", tools.map((t) => t))
 });
