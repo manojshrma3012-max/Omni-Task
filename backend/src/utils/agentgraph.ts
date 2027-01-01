@@ -36,6 +36,16 @@ const State = Annotation.Root({
     default: () => null,
   }),
 
+  approvalRequired: Annotation<boolean>({
+    reducer: (_current, update) => update,
+    default: () => false,
+  }),
+
+  approved: Annotation<boolean | null>({
+    reducer: (_current, update) => update,
+    default: () => null,
+  }),
+
   ...MessagesAnnotation.spec,
 });
 
@@ -132,7 +142,7 @@ export function initializeChatGraph2(
 
   const workflow = new StateGraph(State)
     .addNode("chatNode", (state) =>
-      chatNode(state, llmWithTools), {
+      chatNode(state as StateSchema, llmWithTools), {
         retryPolicy: {
           maxAttempts: 3,
           initialInterval: 1000,
