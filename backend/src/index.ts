@@ -5,6 +5,7 @@ import connectDB from "./config/db.js";
 import authRoutes from "./routes/auth.route.js";
 import {initializeChatGraph} from "./utils/chatgraph.js";
 import {initializeCheckpointer} from './config/checkpointer.js'
+import { getMCPTools } from "../mcp/client.js";
 
 dotenv.config();
 const app = express();
