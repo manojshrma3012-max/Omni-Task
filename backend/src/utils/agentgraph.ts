@@ -127,7 +127,13 @@ async function chatNode(
     error: null,
   };
 }
-
+ //---------approval tools----------//
+ const approvalRequiredTools = new Set([
+  "send_email",
+  "create_calendar_event",
+  "delete_file",
+  "publish_tweet",
+]);
 // ---------------- GRAPH INITIALIZATION ----------------
 
 export function initializeChatGraph2(
