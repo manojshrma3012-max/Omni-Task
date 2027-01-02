@@ -3,10 +3,13 @@ import cors from "cors";
 import dotenv from "dotenv";
 import connectDB from "./config/db.js";
 import authRoutes from "./routes/auth.route.js";
-import {initializeChatGraph} from "./utils/chatgraph.js";
-import {initializeCheckpointer} from './config/checkpointer.js'
-import { getMCPTools } from "../mcp/client.js";
-import { initializeAgentGraph } from "./utils/agentgraph.js";
+import { initializeChatGraph } from "./utils/chatgraph.js";
+import {
+  initializeCheckpointer,
+  closeCheckpointer,
+} from "./config/checkpointer.js";
+import { closeMCP, getMCPTools } from "../mcp/client.js";
+import { createAgentGraphManager } from "./utils/agentGraphManager.js";
 
 dotenv.config();
 const app = express();
@@ -24,21 +27,36 @@ async function startServer() {
 
     const checkpointer = await initializeCheckpointer();
 
-    const chatGraph = await initializeChatGraph(checkpointer);
+    const chatGraph = initializeChatGraph(checkpointer);
 
-    const tools = await getMCPTools();
-
-    const agentGraph = initializeAgentGraph(
+    // Lazily builds and caches per-agent graphs on first request.
+    const agentGraphManager = createAgentGraphManager({
       checkpointer,
-      tools
-    );
+      getTools: getMCPTools,
+    });
 
+    app.locals.checkpointer = checkpointer;
     app.locals.chatGraph = chatGraph;
-    app.locals.agentGraph = agentGraph;
+    app.locals.agentGraphManager = agentGraphManager;
 
-    app.listen(PORT, () => {
+    const server = app.listen(PORT, () => {
       console.log(`Server running on port ${PORT}`);
     });
+
+    const shutdown = async (signal: string) => {
+      console.log(`Received ${signal}, shutting down gracefully...`);
+      server.close(async () => {
+        try {
+          agentGraphManager.clear();
+          await Promise.allSettled([closeMCP(), closeCheckpointer()]);
+        } finally {
+          process.exit(0);
+        }
+      });
+    };
+
+    process.once("SIGINT", () => void shutdown("SIGINT"));
+    process.once("SIGTERM", () => void shutdown("SIGTERM"));
 
   } catch (error) {
     console.error("Server initialization failed:", error);

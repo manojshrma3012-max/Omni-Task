@@ -45,7 +45,8 @@ server.registerTool(
 const main =async ()=>{
     const transport = new StdioServerTransport()
     await server.connect(transport)
-    console.log("mcp server started successfully")
+    // Stdio MCP transport reserves stdout for JSON-RPC frames; log to stderr.
+    console.error("mcp server started successfully")
 }
 main().catch((error)=>{
     console.error("mcp server error",error)

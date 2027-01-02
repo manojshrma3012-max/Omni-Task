@@ -1,15 +1,18 @@
 import {Schema,Document} from 'mongoose';
 import mongoose from 'mongoose';
-interface agent extends Document {
+export interface IAgent extends Document {
     userid: mongoose.Types.ObjectId;
     name: string;
     knowledgebase: string;
     instructions: string;
     tools: string[];
     isActive: boolean;
+    configVersion: number;
+    createdAt?: Date;
+    updatedAt?: Date;
 }
 
-const userSchema = new Schema<agent>({
+const agentSchema = new Schema<IAgent>({
     userid:{
         type:mongoose.Schema.Types.ObjectId,
         ref:'User',
@@ -25,10 +28,11 @@ const userSchema = new Schema<agent>({
         }
     ],
     isActive: { type: Boolean, default: true },
+    configVersion: { type: Number, default: 1, min: 1 },
     
    
 },{
     timestamps: true,
 });
-const Agent = mongoose.model<agent>('Agent', userSchema);
+const Agent = mongoose.model<IAgent>('Agent', agentSchema);
 export default Agent;
