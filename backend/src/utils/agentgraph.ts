@@ -134,6 +134,59 @@ async function chatNode(
   "delete_file",
   "publish_tweet",
 ]);
+function routeAfterChat(state: StateSchema) {
+
+  const lastMessage = state.messages.at(-1);
+
+  if (!lastMessage || !("tool_calls" in lastMessage)) {
+    return END;
+  }
+
+  const toolCalls = Array.isArray(lastMessage.tool_calls)
+    ? lastMessage.tool_calls
+    : [];
+
+  if (toolCalls.length === 0) {
+    return END;
+  }
+
+  const requiresApproval = toolCalls.some(
+    (call) => approvalRequiredTools.has(call.name)
+  );
+
+  
+
+  return requiresApproval ? "approval" : "tools";
+}
+
+import { interrupt } from "@langchain/langgraph";
+
+async function approvalNode(state: StateSchema) {
+
+  const lastMessage = state.messages.at(-1);
+
+  if (!lastMessage || !("tool_calls" in lastMessage)) {
+    return { approved: false };
+  }
+
+  const toolCalls = Array.isArray(lastMessage.tool_calls)
+    ? lastMessage.tool_calls
+    : [];
+
+  const decision = interrupt({
+    type: "approval_required",
+    message: "The following actions require approval.",
+    actions: toolCalls.map((call) => ({
+      name: call.name,
+      args: call.args,
+      id: call.id,
+    })),
+  });
+
+  return {
+    approved: decision.approved,
+  };
+}
 // ---------------- GRAPH INITIALIZATION ----------------
 
 export function initializeChatGraph2(
@@ -156,7 +209,7 @@ export function initializeChatGraph2(
           jitter: true,
         },
       }
-    )
+    ).addNode("approval", approvalNode)
 
     .addNode("tools", toolNode)
 
@@ -164,8 +217,8 @@ export function initializeChatGraph2(
 
     .addConditionalEdges(
       "chatNode",
-      toolsCondition,
-      ["tools", END]
+      routeAfterChat,
+      ["tools", "approval", END]
     )
 
     .addEdge("tools", "chatNode");
