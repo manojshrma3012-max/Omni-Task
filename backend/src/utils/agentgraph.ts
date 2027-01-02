@@ -1,5 +1,6 @@
 
 import { ChatGroq } from "@langchain/groq";
+import { interrupt } from "@langchain/langgraph";
 
 import {
   Annotation,
@@ -159,7 +160,7 @@ function routeAfterChat(state: StateSchema) {
   return requiresApproval ? "approval" : "tools";
 }
 
-import { interrupt } from "@langchain/langgraph";
+
 
 async function approvalNode(state: StateSchema) {
 
@@ -189,7 +190,7 @@ async function approvalNode(state: StateSchema) {
 }
 // ---------------- GRAPH INITIALIZATION ----------------
 
-export function initializeChatGraph2(
+export function initializeAgentGraph(
   checkpointer: MongoDBSaver,
   tools: StructuredToolInterface[]
 ) {
@@ -210,17 +211,17 @@ export function initializeChatGraph2(
         },
       }
     ).addNode("approval", approvalNode)
-
     .addNode("tools", toolNode)
-
     .addEdge(START, "chatNode")
-
     .addConditionalEdges(
       "chatNode",
       routeAfterChat,
       ["tools", "approval", END]
+    ).addConditionalEdges(
+      "approval",
+      (state) => (state.approved ? "tools" : END),
+      ["tools", END]
     )
-
     .addEdge("tools", "chatNode");
 
   return workflow.compile({
